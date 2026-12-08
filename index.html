@@ -1,0 +1,84 @@
+<title>Amigo Secreto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: um único envelope centralizado; fechado até o toque, depois mostra o cartão. */
+:root {
+  --bg: #f3f6f2; --card: #ffffff; --fg: #1d2a24; --muted: #5d6e66;
+  --accent: #b3263b; --seal: #c9a227; --line: #d9e2dc;
+  --display: "Fraunces", Georgia, serif; --body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111916; --card: #1a2420; --fg: #e8efe9; --muted: #9fb0a7; --accent: #e0566b; --seal: #d8b443; --line: #2c3a34; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111916; --card: #1a2420; --fg: #e8efe9; --muted: #9fb0a7; --accent: #e0566b; --seal: #d8b443; --line: #2c3a34; color-scheme: dark }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body);
+  display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px; }
+.card { width: min(100%, 380px); background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 32px 24px; display: grid; gap: 18px; justify-items: center; text-align: center; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 600; font-size: 28px; margin: 0; text-wrap: balance; }
+.seal { width: 64px; height: 64px; border-radius: 50%; background: var(--seal); display: grid; place-items: center;
+  color: var(--card); font-family: var(--display); font-size: 26px; }
+button { font: 500 16px var(--body); background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+  padding: 12px 28px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
+.para { font-size: 15px; color: var(--muted); }
+.para strong { color: var(--fg); }
+.nome { font-family: var(--display); font-size: 40px; color: var(--accent); line-height: 1.1; word-break: break-word; }
+p { margin: 0; line-height: 1.5; color: var(--muted); max-width: 32ch; }
+</style>
+
+<main class="card" id="fechado">
+  <div class="seal" aria-hidden="true">✦</div>
+  <span class="eyebrow">Amigo secreto</span>
+  <h1>Seu envelope chegou</h1>
+  <p>Abra só quando estiver sozinho. O resultado aparece só nesta tela.</p>
+  <button id="abrir" type="button">Abrir envelope</button>
+</main>
+
+<main class="card" id="aberto" hidden>
+  <span class="eyebrow">Amigo secreto</span>
+  <div class="para">Este envelope é de <strong id="para"></strong></div>
+  <p>Você tirou</p>
+  <div class="nome" id="nome"></div>
+  <p>Guarde segredo até o dia da troca.</p>
+</main>
+
+<main class="card" id="erro" hidden>
+  <span class="eyebrow">Amigo secreto</span>
+  <h1>Link incompleto</h1>
+  <p>Abra o link exatamente como chegou no WhatsApp, sem cortar o final.</p>
+</main>
+
+<script>
+const CHAVE = "amigo-secreto-2026";
+function decodificar(hex) {
+  if (!/^[0-9a-f]+$/.test(hex) || hex.length % 2) throw new Error("formato");
+  const k = new TextEncoder().encode(CHAVE);
+  const b = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < b.length; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16) ^ k[i % k.length];
+  const d = JSON.parse(new TextDecoder().decode(b));
+  if (!d.p || !d.t) throw new Error("campos");
+  return d;
+}
+function mostrar() {
+  const hex = location.hash.slice(1).toLowerCase();
+  const ids = ["fechado", "aberto", "erro"];
+  let dados = null;
+  try { dados = decodificar(hex); } catch (e) {}
+  ids.forEach(id => document.getElementById(id).hidden = true);
+  if (!dados) { document.getElementById("erro").hidden = false; return; }
+  document.getElementById("fechado").hidden = false;
+  document.getElementById("abrir").onclick = () => {
+    document.getElementById("para").textContent = dados.p;
+    document.getElementById("nome").textContent = dados.t;
+    document.getElementById("fechado").hidden = true;
+    document.getElementById("aberto").hidden = false;
+  };
+}
+addEventListener("hashchange", mostrar);
+mostrar();
+</script>
